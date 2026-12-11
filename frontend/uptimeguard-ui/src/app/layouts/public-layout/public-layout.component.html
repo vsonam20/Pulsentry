@@ -1,0 +1,39 @@
+<div class="site-shell">
+  <header class="top-nav">
+    <div class="container nav-inner">
+      <a class="brand" routerLink="/" aria-label="UptimeGuard Home">
+        <span class="brand-mark">
+          <svg lucideShieldCheck [size]="20" [strokeWidth]="2.2"></svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-name">UptimeGuard</span>
+          <span class="brand-tag">Monitor. Detect. Stay Reliable.</span>
+        </span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+          Overview
+        </a>
+        <a routerLink="/check" routerLinkActive="active">Public Checker</a>
+        <a class="btn btn-primary nav-cta" routerLink="/admin/login">Admin Login</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <router-outlet />
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <strong>UptimeGuard</strong>
+        <span>Website Reliability Monitoring Platform</span>
+      </div>
+      <div class="footer-meta">
+        <span>ASP.NET Core 8 &bull; Angular 20 &bull; SQL Server 2025 Express</span>
+      </div>
+    </div>
+  </footer>
+</div>

@@ -1,0 +1,6 @@
+@UptimeGuard.API_HostAddress = http://localhost:5296
+
+GET {{UptimeGuard.API_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

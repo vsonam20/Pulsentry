@@ -1,0 +1,159 @@
+<section class="hero">
+  <div class="container hero-grid">
+    <div class="hero-copy">
+      <span class="eyebrow-badge">Reliable Monitoring &bull; Every 5 Minutes</span>
+      <h1>Know When Your Website Goes Down. Before Your Users Do.</h1>
+      <p class="hero-subtitle">
+        Monitor website availability, track performance, detect downtime and stay informed with UptimeGuard.
+      </p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" routerLink="/check">
+          <span>Check a Website Now</span>
+          <svg lucideArrowRight [size]="18"></svg>
+        </a>
+        <a class="btn btn-secondary" routerLink="/admin/login">Administrator Console</a>
+      </div>
+    </div>
+
+    <aside class="status-panel" aria-label="Live backend and database connectivity status">
+      <div class="panel-header">
+        <div class="panel-title-wrap">
+          <span class="panel-dot" [class.healthy]="health()?.status === 'Healthy'" [class.degraded]="!!errorMessage()"></span>
+          <h2>Live Platform Connectivity</h2>
+        </div>
+        <button
+          type="button"
+          class="refresh-btn"
+          (click)="loadSystemHealth()"
+          [disabled]="isLoading()"
+          aria-label="Refresh backend status">
+          <svg lucideRefreshCw [size]="15"></svg>
+          <span>{{ isLoading() ? 'Checking...' : 'Refresh' }}</span>
+        </button>
+      </div>
+
+      @if (isLoading()) {
+        <div class="skeleton-stack" aria-busy="true">
+          <div class="skeleton-line"></div>
+          <div class="skeleton-line short"></div>
+          <div class="skeleton-line"></div>
+        </div>
+      } @else if (health(); as status) {
+        <div class="status-rows">
+          <div class="status-row">
+            <span class="row-label">
+              <svg lucideServer [size]="16"></svg>
+              API Service
+            </span>
+            <span class="pill" [class.pill-online]="status.status === 'Healthy'" [class.pill-offline]="status.status !== 'Healthy'">
+              {{ status.service }} &bull; {{ status.status }}
+            </span>
+          </div>
+          <div class="status-row">
+            <span class="row-label">
+              <svg lucideDatabase [size]="16"></svg>
+              SQL Server 2025
+            </span>
+            <span class="pill" [class.pill-online]="status.databaseStatus === 'Connected'" [class.pill-offline]="status.databaseStatus !== 'Connected'">
+              {{ status.databaseStatus }}
+            </span>
+          </div>
+          <div class="status-meta">
+            <span>Env: <strong>{{ status.environment }}</strong></span>
+            <span>UTC: {{ status.timestampUtc | date: 'mediumTime' : 'UTC' }}</span>
+          </div>
+        </div>
+      }
+
+      @if (errorMessage(); as error) {
+        <p class="status-error" role="alert">{{ error }}</p>
+      }
+    </aside>
+  </div>
+</section>
+
+<section class="features">
+  <div class="container">
+    <div class="section-head">
+      <span class="section-tag">Platform Capabilities</span>
+      <h2>Built for clear, honest reliability telemetry</h2>
+      <p>Every metric is measured from real HTTP checks, TLS handshakes, and persisted SQL Server history.</p>
+    </div>
+
+    <div class="feature-grid">
+      <article class="feature-card">
+        <div class="icon-badge yellow">
+          <svg lucideClock [size]="20"></svg>
+        </div>
+        <h3>5-Minute Automated Checks</h3>
+        <p>Background worker checks active endpoints on schedule with concurrency control and zero overlap.</p>
+      </article>
+
+      <article class="feature-card">
+        <div class="icon-badge blue">
+          <svg lucideActivity [size]="20"></svg>
+        </div>
+        <h3>Response-Time &amp; Slow Alerts</h3>
+        <p>Measure millisecond latency per check and flag endpoints exceeding your slow-response threshold.</p>
+      </article>
+
+      <article class="feature-card">
+        <div class="icon-badge yellow">
+          <svg lucideBell [size]="20"></svg>
+        </div>
+        <h3>Confirmed Incident Lifecycle</h3>
+        <p>Double-check failures before opening incidents, track recovery automatically, and prevent alert fatigue.</p>
+      </article>
+
+      <article class="feature-card">
+        <div class="icon-badge blue">
+          <svg lucideLock [size]="20"></svg>
+        </div>
+        <h3>SSL Expiry Inspection</h3>
+        <p>Inspect TLS certificates for HTTPS targets and warn 30 days and 7 days ahead of expiration.</p>
+      </article>
+
+      <article class="feature-card">
+        <div class="icon-badge yellow">
+          <svg lucideCalendar [size]="20"></svg>
+        </div>
+        <h3>Status History Calendar</h3>
+        <p>Explore daily availability, incident counts, and observed downtime without fabricated backfill data.</p>
+      </article>
+
+      <article class="feature-card">
+        <div class="icon-badge blue">
+          <svg lucideChartColumn [size]="20"></svg>
+        </div>
+        <h3>Side-by-Side Comparison</h3>
+        <p>Compare uptime percentages, response averages, and incident frequency across monitored sites.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="how-it-works">
+  <div class="container">
+    <div class="section-head">
+      <span class="section-tag">How It Works</span>
+      <h2>From instant public check to continuous monitoring</h2>
+    </div>
+    <div class="steps-grid">
+      <div class="step-card">
+        <span class="step-num">01</span>
+        <h3>Run an Instant Check</h3>
+        <p>Public visitors can validate any permitted HTTP/HTTPS URL immediately with SSRF-safe inspection.</p>
+      </div>
+      <div class="step-card">
+        <span class="step-num">02</span>
+        <h3>Register Websites</h3>
+        <p>Administrators configure monitoring intervals, expected HTTP status policies, and slow thresholds.</p>
+      </div>
+      <div class="step-card">
+        <span class="step-num">03</span>
+        <h3>Stay Ahead of Outages</h3>
+        <p>Review uptime analytics, status calendars, SSL expirations, and email alerts from one dashboard.</p>
+      </div>
+    </div>
+  </div>
+</section>
