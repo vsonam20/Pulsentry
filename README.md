@@ -1,4 +1,4 @@
-# UptimeGuard
+# Pulsentry
 
 **Tagline:** Monitor. Detect. Stay Reliable.
 

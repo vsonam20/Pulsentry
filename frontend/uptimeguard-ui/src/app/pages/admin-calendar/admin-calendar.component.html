@@ -1,0 +1,158 @@
+
+<div class="calendar-page">
+  <div class="page-header">
+    <div>
+      <h1>Status Calendar</h1>
+      <p>View daily website reliability and monitoring history.</p>
+    </div>
+
+    <select (change)="onWebsiteChange($event)" aria-label="Filter by website">
+      <option value="">All Websites</option>
+      <option *ngFor="let website of websites" [value]="website.id">
+        {{ website.name }}
+      </option>
+    </select>
+  </div>
+
+  <div class="calendar-card">
+    <div class="calendar-toolbar">
+      <div class="month-navigation">
+        <button type="button" (click)="previousMonth()" aria-label="Previous month">
+          &#8592;
+        </button>
+
+        <h2>{{ monthName }} {{ year }}</h2>
+
+        <button type="button" (click)="nextMonth()" aria-label="Next month">
+          &#8594;
+        </button>
+      </div>
+
+      <button type="button" class="today-button" (click)="goToToday()">
+        Today
+      </button>
+    </div>
+
+    <div class="legend">
+      <span><i class="legend-dot good"></i> 100% Uptime</span>
+      <span><i class="legend-dot warning"></i> Partial Failure</span>
+      <span><i class="legend-dot bad"></i> 0% Uptime</span>
+      <span><i class="legend-dot no-data"></i> No Checks</span>
+    </div>
+
+    <div *ngIf="loading" class="message">
+      Loading calendar...
+    </div>
+
+    <div *ngIf="errorMessage" class="error-message">
+      {{ errorMessage }}
+    </div>
+
+    <div *ngIf="!loading && !errorMessage" class="calendar-grid">
+      <div class="weekday" *ngFor="let weekday of weekdays">
+        {{ weekday }}
+      </div>
+
+      <button
+        type="button"
+        *ngFor="let cell of calendarCells"
+        class="calendar-day"
+        [class.empty-cell]="!cell.date"
+        [class.selected]="selectedDate === cell.date"
+        [disabled]="!cell.date"
+        (click)="selectDay(cell)"
+      >
+        <ng-container *ngIf="cell.date">
+          <span class="day-number">{{ cell.dayNumber }}</span>
+
+          <div class="day-status" [ngClass]="getStatusClass(cell.data)">
+            <ng-container *ngIf="cell.data; else noChecks">
+              <strong>{{ cell.data.uptimePercentage | number:'1.0-1' }}%</strong>
+              <small>{{ cell.data.totalChecks }} checks</small>
+            </ng-container>
+
+            <ng-template #noChecks>
+              <small>No checks</small>
+            </ng-template>
+          </div>
+
+          <small *ngIf="cell.data?.slowChecks" class="slow-count">
+            {{ cell.data?.slowChecks }} slow
+          </small>
+        </ng-container>
+      </button>
+    </div>
+  </div>
+
+  <div *ngIf="selectedDate" class="details-card">
+    <div class="details-header">
+      <div>
+        <h2>Daily Check Details</h2>
+        <p>{{ selectedDate }}</p>
+      </div>
+
+      <button type="button" class="close-button" (click)="closeDayDetails()">
+        Close
+      </button>
+    </div>
+
+    <div *ngIf="detailsLoading" class="message">
+      Loading check details...
+    </div>
+
+    <ng-container *ngIf="!detailsLoading && dayDetails">
+      <div class="daily-summary">
+        <div>
+          <strong>{{ dayDetails.totalChecks }}</strong>
+          <span>Total Checks</span>
+        </div>
+        <div>
+          <strong>{{ dayDetails.successfulChecks }}</strong>
+          <span>Successful</span>
+        </div>
+        <div>
+          <strong>{{ dayDetails.failedChecks }}</strong>
+          <span>Failed</span>
+        </div>
+      </div>
+
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Website</th>
+              <th>Time (UTC)</th>
+              <th>HTTP Status</th>
+              <th>Response</th>
+              <th>Result</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            <tr *ngFor="let check of dayDetails.checks">
+              <td>{{ check.websiteName }}</td>
+              <td>{{ check.checkedAt | date:'shortTime':'UTC' }}</td>
+              <td>{{ check.httpStatusCode ?? 'N/A' }}</td>
+              <td>{{ check.responseTimeMs }} ms</td>
+              <td>
+                <span [class]="check.isAvailable ? 'result-success' : 'result-failed'">
+                  {{ check.isAvailable ? 'Available' : 'Unavailable' }}
+                </span>
+                <small *ngIf="check.isSlow" class="slow-label">Slow</small>
+                <small *ngIf="check.errorMessage" class="error-detail">
+                  {{ check.errorMessage }}
+                </small>
+              </td>
+            </tr>
+
+            <tr *ngIf="dayDetails.checks.length === 0">
+              <td colspan="5" class="empty-message">
+                No monitoring checks were recorded for this date.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </ng-container>
+  </div>
+</div>

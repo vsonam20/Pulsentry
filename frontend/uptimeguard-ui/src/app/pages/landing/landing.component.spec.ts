@@ -50,6 +50,6 @@ describe('LandingComponent', () => {
 
     fixture.detectChanges();
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.textContent).toContain('Unable to reach the UptimeGuard backend API');
+    expect(compiled.textContent).toContain('Unable to reach the Pulsentry backend API');
   });
 });

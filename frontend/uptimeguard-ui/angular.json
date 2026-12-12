@@ -3,7 +3,7 @@
   "version": 1,
   "newProjectRoot": "projects",
   "projects": {
-    "uptimeguard-ui": {
+    "pulsentry-ui": {
       "projectType": "application",
       "schematics": {},
       "root": "",
@@ -62,10 +62,10 @@
           "builder": "@angular/build:dev-server",
           "configurations": {
             "production": {
-              "buildTarget": "uptimeguard-ui:build:production"
+              "buildTarget": "pulsentry-ui:build:production"
             },
             "development": {
-              "buildTarget": "uptimeguard-ui:build:development"
+              "buildTarget": "pulsentry-ui:build:development"
             }
           },
           "defaultConfiguration": "development"
@@ -94,5 +94,8 @@
         }
       }
     }
+  },
+  "cli": {
+    "analytics": false
   }
 }

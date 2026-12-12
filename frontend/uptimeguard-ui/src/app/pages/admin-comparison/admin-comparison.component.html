@@ -1,0 +1,159 @@
+
+<div class="comparison-page">
+
+  <div class="page-header">
+    <div>
+      <h1>Website Comparison</h1>
+      <p>Compare reliability and performance across your monitored websites.</p>
+    </div>
+
+    <button class="refresh-btn"
+            (click)="loadComparison()"
+            [disabled]="loading">
+      {{ loading ? 'Loading...' : 'Refresh' }}
+    </button>
+  </div>
+
+  <section class="filter-card">
+    <div class="filter-field">
+      <label for="fromDate">From Date</label>
+      <input
+        id="fromDate"
+        type="date"
+        [(ngModel)]="fromDate"
+        [max]="toDate">
+    </div>
+
+    <div class="filter-field">
+      <label for="toDate">To Date</label>
+      <input
+        id="toDate"
+        type="date"
+        [(ngModel)]="toDate"
+        [min]="fromDate">
+    </div>
+
+    <button class="apply-btn"
+            (click)="loadComparison()"
+            [disabled]="loading">
+      Apply Filter
+    </button>
+  </section>
+
+  <div class="stats-grid">
+    <div class="stat-card">
+      <span>Total Websites</span>
+      <h2>{{ totalWebsites }}</h2>
+    </div>
+
+    <div class="stat-card">
+      <span>Average Uptime</span>
+      <h2>
+        {{ getAverageUptime() !== null
+          ? (getAverageUptime() | number:'1.2-2') + '%'
+          : '—' }}
+      </h2>
+    </div>
+
+    <div class="stat-card">
+      <span>Best Uptime</span>
+      <h2>
+        {{ getBestUptime()?.uptimePercentage !== null &&
+           getBestUptime() !== null
+          ? (getBestUptime()?.uptimePercentage | number:'1.2-2') + '%'
+          : '—' }}
+      </h2>
+      <small>{{ getBestUptime()?.name || 'No data available' }}</small>
+    </div>
+
+    <div class="stat-card">
+      <span>Fastest Website</span>
+      <h2>
+        {{ getFastestWebsite()?.averageResponseTimeMs !== null &&
+           getFastestWebsite() !== null
+          ? (getFastestWebsite()?.averageResponseTimeMs | number:'1.0-0') + ' ms'
+          : '—' }}
+      </h2>
+      <small>{{ getFastestWebsite()?.name || 'No data available' }}</small>
+    </div>
+  </div>
+
+  <section class="content-card">
+    <div class="section-header">
+      <div>
+        <h2>Performance Overview</h2>
+        <p>Actual monitoring results for the selected period.</p>
+      </div>
+    </div>
+
+    <div *ngIf="loading" class="message">
+      Loading website comparison...
+    </div>
+
+    <div *ngIf="errorMessage && !loading" class="error-message">
+      {{ errorMessage }}
+    </div>
+
+    <div *ngIf="!loading && !errorMessage && comparison.length === 0"
+         class="message">
+      No websites found.
+    </div>
+
+    <div class="table-wrapper"
+         *ngIf="!loading && comparison.length > 0">
+
+      <table>
+        <thead>
+          <tr>
+            <th>Website</th>
+            <th>Uptime</th>
+            <th>Avg. Response</th>
+            <th>Total Checks</th>
+            <th>Successful</th>
+            <th>Failed</th>
+            <th>Slow</th>
+            <th>Monitoring</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <tr *ngFor="let website of comparison; trackBy: trackByWebsite">
+            <td>
+              <strong>{{ website.name }}</strong>
+              <span class="website-url">{{ website.url }}</span>
+            </td>
+
+            <td>
+              <span *ngIf="website.uptimePercentage !== null"
+                    class="uptime-value"
+                    [class.low-uptime]="website.uptimePercentage < 95">
+                {{ website.uptimePercentage | number:'1.2-2' }}%
+              </span>
+              <span *ngIf="website.uptimePercentage === null">—</span>
+            </td>
+
+            <td>
+              {{ website.averageResponseTimeMs !== null
+                ? (website.averageResponseTimeMs | number:'1.0-0') + ' ms'
+                : '—' }}
+            </td>
+
+            <td>{{ website.totalChecks }}</td>
+            <td class="success-text">{{ website.successfulChecks }}</td>
+            <td class="failed-text">{{ website.failedChecks }}</td>
+            <td>{{ website.slowChecks }}</td>
+
+            <td>
+              <span class="monitoring-status"
+                    [class.monitoring-on]="website.isMonitoringEnabled"
+                    [class.monitoring-off]="!website.isMonitoringEnabled">
+                {{ website.isMonitoringEnabled ? 'Enabled' : 'Paused' }}
+              </span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+</div>

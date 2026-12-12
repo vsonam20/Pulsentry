@@ -1,0 +1,419 @@
+
+.calendar-page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  color: var(--color-text, #252525);
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.page-header h1 {
+  margin: 0;
+  color: #590a1c;
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.page-header p {
+  margin: 7px 0 0;
+  color: #777;
+  font-size: 14px;
+}
+
+.page-header select {
+  min-width: 190px;
+  padding: 11px 14px;
+  border: 1px solid #e5e5e5;
+  border-radius: 9px;
+  background: white;
+  color: #333;
+  font-size: 14px;
+}
+
+.calendar-card,
+.details-card {
+  padding: 24px;
+  background: #fff;
+  border: 1px solid #ececec;
+  border-radius: 14px;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.035);
+}
+
+.calendar-toolbar,
+.month-navigation,
+.legend,
+.details-header {
+  display: flex;
+  align-items: center;
+}
+
+.calendar-toolbar {
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+.month-navigation {
+  gap: 18px;
+}
+
+.month-navigation h2 {
+  min-width: 175px;
+  margin: 0;
+  color: #590a1c;
+  font-size: 21px;
+  text-align: center;
+}
+
+.month-navigation button,
+.today-button,
+.close-button {
+  padding: 9px 13px;
+  border: 1px solid #e6e6e6;
+  border-radius: 8px;
+  background: #fff;
+  color: #590a1c;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.month-navigation button {
+  font-size: 18px;
+}
+
+.month-navigation button:hover,
+.today-button:hover,
+.close-button:hover {
+  background: #fff4e6;
+  border-color: #f0d9a0;
+}
+
+.legend {
+  flex-wrap: wrap;
+  gap: 18px;
+  margin-bottom: 22px;
+  color: #666;
+  font-size: 12px;
+}
+
+.legend span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.legend-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+.legend-dot.good {
+  background: #249b62;
+}
+
+.legend-dot.warning {
+  background: #e4a72e;
+}
+
+.legend-dot.bad {
+  background: #d94c4c;
+}
+
+.legend-dot.no-data {
+  background: #c8c8c8;
+}
+
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.weekday {
+  padding: 12px 4px;
+  color: #777;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.calendar-day {
+  display: flex;
+  min-height: 112px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  padding: 11px;
+  border: 1px solid #ededed;
+  border-radius: 10px;
+  background: #fff;
+  color: #333;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s;
+}
+
+.calendar-day:not(:disabled):hover {
+  border-color: #590a1c;
+  background: #fffaf5;
+}
+
+.calendar-day.selected {
+  border: 2px solid #590a1c;
+  background: #fff8f0;
+}
+
+.calendar-day.empty-cell {
+  visibility: hidden;
+  cursor: default;
+}
+
+.calendar-day:disabled {
+  cursor: default;
+}
+
+.day-number {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.day-status {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+  border-radius: 7px;
+}
+
+.day-status strong {
+  font-size: 15px;
+}
+
+.day-status small {
+  font-size: 10px;
+}
+
+.status-good {
+  background: #e5f5ec;
+  color: #167344;
+}
+
+.status-warning {
+  background: #fff3d8;
+  color: #98620b;
+}
+
+.status-bad {
+  background: #fde8e8;
+  color: #b52d2d;
+}
+
+.no-data {
+  background: #f1f2f4;
+  color: #777;
+}
+
+.slow-count {
+  color: #b7791f;
+  font-size: 10px;
+}
+
+.message,
+.empty-message {
+  padding: 22px;
+  color: #777;
+  text-align: center;
+}
+
+.error-message {
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: #fde8e8;
+  color: #b52d2d;
+  font-size: 13px;
+}
+
+.details-card {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.details-header {
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.details-header h2 {
+  margin: 0;
+  color: #590a1c;
+  font-size: 20px;
+}
+
+.details-header p {
+  margin: 6px 0 0;
+  color: #777;
+  font-size: 13px;
+}
+
+.daily-summary {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+}
+
+.daily-summary div {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 17px;
+  border: 1px solid #eee;
+  border-radius: 10px;
+  background: #fcfcfc;
+}
+
+.daily-summary strong {
+  color: #590a1c;
+  font-size: 23px;
+}
+
+.daily-summary span {
+  color: #777;
+  font-size: 12px;
+}
+
+.table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+th,
+td {
+  padding: 13px 12px;
+  border-bottom: 1px solid #eee;
+  text-align: left;
+  white-space: nowrap;
+}
+
+th {
+  background: #faf7f7;
+  color: #590a1c;
+  font-weight: 700;
+}
+
+.result-success,
+.result-failed {
+  display: inline-block;
+  padding: 5px 9px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.result-success {
+  background: #e5f5ec;
+  color: #167344;
+}
+
+.result-failed {
+  background: #fde8e8;
+  color: #b52d2d;
+}
+
+.slow-label,
+.error-detail {
+  display: block;
+  margin-top: 5px;
+  color: #b7791f;
+  font-size: 11px;
+  white-space: normal;
+}
+
+.error-detail {
+  max-width: 220px;
+  color: #b52d2d;
+}
+
+@media (max-width: 768px) {
+  .calendar-card,
+  .details-card {
+    padding: 15px;
+  }
+
+  .calendar-grid {
+    gap: 5px;
+  }
+
+  .calendar-day {
+    min-height: 85px;
+    padding: 6px;
+    gap: 7px;
+  }
+
+  .day-status {
+    padding: 5px;
+  }
+
+  .day-status strong {
+    font-size: 12px;
+  }
+
+  .day-status small {
+    font-size: 9px;
+  }
+
+  .legend {
+    gap: 10px;
+  }
+}
+
+@media (max-width: 480px) {
+  .page-header h1 {
+    font-size: 23px;
+  }
+
+  .month-navigation {
+    gap: 8px;
+  }
+
+  .month-navigation h2 {
+    min-width: 130px;
+    font-size: 17px;
+  }
+
+  .calendar-day {
+    min-height: 70px;
+    padding: 4px;
+  }
+
+  .weekday {
+    font-size: 10px;
+  }
+
+  .daily-summary {
+    gap: 7px;
+  }
+
+  .daily-summary div {
+    padding: 10px;
+  }
+
+  .daily-summary strong {
+    font-size: 18px;
+  }
+}

@@ -1,0 +1,193 @@
+
+<div class="ssl-page">
+  <div class="page-header">
+    <div>
+      <h1>SSL Certificate Monitoring</h1>
+      <p>Monitor certificate validity and expiry across your websites.</p>
+    </div>
+
+    <button class="refresh-btn" (click)="loadChecks()" [disabled]="loading">
+      {{ loading ? 'Refreshing...' : 'Refresh' }}
+    </button>
+  </div>
+
+  <div class="stats-grid">
+    <div class="stat-card">
+      <span class="stat-label">Total Websites</span>
+      <h2>{{ checks.length }}</h2>
+    </div>
+
+    <div class="stat-card valid-card">
+      <span class="stat-label">Valid Certificates</span>
+      <h2>{{ validCount }}</h2>
+    </div>
+
+    <div class="stat-card warning-card">
+      <span class="stat-label">Expiring Soon</span>
+      <h2>{{ expiringCount }}</h2>
+    </div>
+
+    <div class="stat-card expired-card">
+      <span class="stat-label">Expired</span>
+      <h2>{{ expiredCount }}</h2>
+    </div>
+
+    <div class="stat-card error-card">
+      <span class="stat-label">Check Errors</span>
+      <h2>{{ errorCount }}</h2>
+    </div>
+  </div>
+
+  <section class="content-card">
+    <div class="section-header">
+      <div>
+        <h2>Certificate Overview</h2>
+        <p>Latest SSL certificate check for each monitored website.</p>
+      </div>
+    </div>
+
+    <div *ngIf="loading" class="message">
+      Loading SSL certificate information...
+    </div>
+
+    <div *ngIf="errorMessage && !loading" class="error-message">
+      {{ errorMessage }}
+    </div>
+
+    <div *ngIf="!loading && !errorMessage && checks.length === 0"
+         class="message">
+      No SSL certificate records found yet.
+    </div>
+
+    <div class="table-wrapper"
+         *ngIf="!loading && checks.length > 0">
+
+      <table>
+        <thead>
+          <tr>
+            <th>Website</th>
+            <th>Certificate Status</th>
+            <th>Expiry Date</th>
+            <th>Days Remaining</th>
+            <th>Last Checked</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <tr *ngFor="let check of checks">
+            <td>
+              <strong>{{ check.websiteName }}</strong>
+              <span class="website-url">{{ check.websiteUrl }}</span>
+            </td>
+
+            <td>
+              <span class="status"
+                    [ngClass]="{
+                      'status-valid': check.certificateStatus === 'Valid',
+                      'status-warning': check.certificateStatus === 'ExpiringSoon',
+                      'status-expired': check.certificateStatus === 'Expired',
+                      'status-error': check.certificateStatus === 'Error'
+                    }">
+                {{ statusLabel(check.certificateStatus) }}
+              </span>
+            </td>
+
+            <td>
+              {{ check.certificateExpiryDate
+                ? (check.certificateExpiryDate | date:'dd MMM yyyy')
+                : 'Unavailable' }}
+            </td>
+
+            <td>
+              <span *ngIf="check.daysRemaining !== null">
+                {{ check.daysRemaining }} days
+              </span>
+              <span *ngIf="check.daysRemaining === null">—</span>
+            </td>
+
+            <td>
+              {{ check.checkedAt | date:'dd MMM yyyy, hh:mm a' }}
+            </td>
+
+            <td>
+              <button class="history-btn"
+                      (click)="loadHistory(check)">
+                View History
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="content-card history-card" *ngIf="selectedWebsite">
+    <div class="section-header">
+      <div>
+        <h2>Certificate History</h2>
+        <p>{{ selectedWebsite.websiteName }} — {{ selectedWebsite.websiteUrl }}</p>
+      </div>
+
+      <button class="close-btn" (click)="closeHistory()">
+        Close
+      </button>
+    </div>
+
+    <div *ngIf="historyLoading" class="message">
+      Loading certificate history...
+    </div>
+
+    <div *ngIf="historyError" class="error-message">
+      {{ historyError }}
+    </div>
+
+    <div *ngIf="!historyLoading && !historyError && history.length === 0"
+         class="message">
+      No certificate history is available.
+    </div>
+
+    <div class="table-wrapper"
+         *ngIf="!historyLoading && history.length > 0">
+      <table>
+        <thead>
+          <tr>
+            <th>Checked At</th>
+            <th>Status</th>
+            <th>Expiry Date</th>
+            <th>Days Remaining</th>
+            <th>Message</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <tr *ngFor="let item of history">
+            <td>{{ item.checkedAt | date:'dd MMM yyyy, hh:mm a' }}</td>
+            <td>
+              <span class="status"
+                    [ngClass]="{
+                      'status-valid': item.certificateStatus === 'Valid',
+                      'status-warning': item.certificateStatus === 'ExpiringSoon',
+                      'status-expired': item.certificateStatus === 'Expired',
+                      'status-error': item.certificateStatus === 'Error'
+                    }">
+                {{ statusLabel(item.certificateStatus) }}
+              </span>
+            </td>
+            <td>
+              {{ item.certificateExpiryDate
+                ? (item.certificateExpiryDate | date:'dd MMM yyyy')
+                : 'Unavailable' }}
+            </td>
+            <td>
+              {{ item.daysRemaining !== null
+                ? item.daysRemaining + ' days'
+                : '—' }}
+            </td>
+            <td>{{ item.errorMessage || '—' }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>

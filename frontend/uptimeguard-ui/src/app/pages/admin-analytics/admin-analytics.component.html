@@ -1,0 +1,135 @@
+
+<section class="page-head">
+  <div>
+    <h1>Analytics & Reports</h1>
+    <p>Website reliability, uptime and response-time performance.</p>
+  </div>
+
+  <div class="range-actions">
+    <button [class.active]="dateRange() === '24h'" (click)="changeRange('24h')">24 Hours</button>
+    <button [class.active]="dateRange() === '7d'" (click)="changeRange('7d')">7 Days</button>
+    <button [class.active]="dateRange() === '30d'" (click)="changeRange('30d')">30 Days</button>
+    <button [class.active]="dateRange() === 'custom'" (click)="changeRange('custom')">Custom</button>
+  </div>
+</section>
+
+@if (dateRange() === 'custom') {
+  <section class="custom-filter panel-card">
+    <label>
+      From
+      <input type="date" [(ngModel)]="customFrom">
+    </label>
+
+    <label>
+      To
+      <input type="date" [(ngModel)]="customTo">
+    </label>
+
+    <button class="btn-primary" (click)="applyCustomRange()">Apply</button>
+  </section>
+}
+
+@if (errorMessage()) {
+  <div class="error-banner" role="alert">{{ errorMessage() }}</div>
+}
+
+@if (isLoading()) {
+  <section class="panel-card loading-state">Loading analytics...</section>
+} @else if (analytics(); as data) {
+  <section class="kpi-grid">
+    <article class="kpi-card">
+      <span>Total Checks</span>
+      <strong>{{ data.totalChecks }}</strong>
+      <small>Monitoring checks</small>
+    </article>
+
+    <article class="kpi-card">
+      <span>Uptime</span>
+      <strong>{{ formatUptime(data.uptimePercentage) }}</strong>
+      <small>Successful checks / total checks</small>
+    </article>
+
+    <article class="kpi-card">
+      <span>Average Response</span>
+      <strong>{{ data.totalChecks ? (data.averageResponseTimeMs | number:'1.0-0') + ' ms' : '—' }}</strong>
+      <small>Average response time</small>
+    </article>
+
+    <article class="kpi-card">
+      <span>Slow Checks</span>
+      <strong>{{ data.slowChecks }}</strong>
+      <small>Above configured threshold</small>
+    </article>
+
+    <article class="kpi-card">
+      <span>Successful</span>
+      <strong>{{ data.successfulChecks }}</strong>
+      <small>Passing expected HTTP policy</small>
+    </article>
+
+    <article class="kpi-card">
+      <span>Failed</span>
+      <strong>{{ data.failedChecks }}</strong>
+      <small>Failed expected-status checks</small>
+    </article>
+  </section>
+
+  @if (data.totalChecks === 0) {
+    <section class="panel-card empty-state">
+      <h2>No monitoring data available</h2>
+      <p>There are no completed checks in the selected date range.</p>
+    </section>
+  } @else {
+    <section class="chart-grid">
+      <article class="panel-card chart-card">
+        <h2>Response Time Trend</h2>
+        <div class="chart-container">
+          <canvas id="responseTrendChart"></canvas>
+        </div>
+      </article>
+
+      <article class="panel-card chart-card">
+        <h2>Checks Distribution</h2>
+        <div class="chart-container">
+          <canvas id="checksDistributionChart"></canvas>
+        </div>
+      </article>
+    </section>
+  }
+
+  <section class="panel-card website-panel">
+    <h2>Website Performance</h2>
+
+    @if (data.websiteBreakdown.length === 0) {
+      <p class="muted-note">No website statistics available.</p>
+    } @else {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Website</th>
+              <th>Total Checks</th>
+              <th>Successful</th>
+              <th>Failed</th>
+              <th>Uptime</th>
+              <th>Avg. Response</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (site of data.websiteBreakdown; track site.websiteId) {
+              <tr>
+                <td class="site-name">{{ site.websiteName }}</td>
+                <td>{{ site.totalChecks }}</td>
+                <td>{{ site.successfulChecks }}</td>
+                <td>{{ site.failedChecks }}</td>
+                <td>{{ formatUptime(site.uptimePercentage) }}</td>
+                <td>{{ site.totalChecks ? (site.averageResponseTimeMs | number:'1.0-0') + ' ms' : '—' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+}

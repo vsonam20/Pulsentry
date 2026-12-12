@@ -64,7 +64,7 @@ export class LandingComponent implements OnInit {
           this.errorMessage.set('Backend responded, but SQL Server connectivity is currently degraded.');
         } else {
           this.health.set(null);
-          this.errorMessage.set('Unable to reach the UptimeGuard backend API. Ensure the API server is running.');
+          this.errorMessage.set('Unable to reach the Pulsentry backend API. Ensure the API server is running.');
         }
         this.isLoading.set(false);
       }

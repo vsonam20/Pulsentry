@@ -1,0 +1,138 @@
+
+<section class="page-head">
+  <div>
+    <h1>Incident Management</h1>
+    <p>Track website downtime, recovery and reliability incidents.</p>
+  </div>
+
+  <button class="btn btn-secondary" type="button"
+          (click)="loadIncidents()" [disabled]="isLoading()">
+    ↻ Refresh
+  </button>
+</section>
+
+@if (errorMessage(); as error) {
+  <div class="error-banner" role="alert">{{ error }}</div>
+}
+
+<section class="kpi-grid">
+  <article class="kpi-card">
+    <div class="kpi-label">Total Incidents</div>
+    <div class="kpi-value">{{ totalCount() }}</div>
+    <div class="kpi-sub">All recorded incidents</div>
+  </article>
+
+  <article class="kpi-card">
+    <div class="kpi-label">Open Incidents</div>
+    <div class="kpi-value open-value">{{ openCount() }}</div>
+    <div class="kpi-sub">Awaiting recovery</div>
+  </article>
+
+  <article class="kpi-card">
+    <div class="kpi-label">Resolved Incidents</div>
+    <div class="kpi-value resolved-value">{{ resolvedCount() }}</div>
+    <div class="kpi-sub">Recovery detected</div>
+  </article>
+</section>
+
+<section class="panel-card">
+  <div class="panel-top">
+    <div>
+      <h2>Incident History</h2>
+      <p class="panel-description">
+        Recorded availability incidents, newest first.
+      </p>
+    </div>
+
+    <div class="filter-group" aria-label="Filter incidents">
+      <button type="button"
+              [class.active]="activeFilter() === 'All'"
+              (click)="setFilter('All')">All</button>
+
+      <button type="button"
+              [class.active]="activeFilter() === 'Open'"
+              (click)="setFilter('Open')">Open</button>
+
+      <button type="button"
+              [class.active]="activeFilter() === 'Resolved'"
+              (click)="setFilter('Resolved')">Resolved</button>
+    </div>
+  </div>
+
+  @if (isLoading()) {
+    <div class="empty-state">Loading incident history...</div>
+  } @else if (filteredIncidents().length === 0) {
+    <div class="empty-state">
+      @if (incidents().length === 0) {
+        <h3>No incidents recorded yet</h3>
+        <p>When a monitored website experiences downtime, its incident will appear here.</p>
+      } @else {
+        <h3>No {{ activeFilter().toLowerCase() }} incidents</h3>
+        <p>Try selecting another filter.</p>
+      }
+    </div>
+  } @else {
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Website</th>
+            <th>Type</th>
+            <th>Detected (UTC)</th>
+            <th>Recovered (UTC)</th>
+            <th>Duration</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          @for (incident of filteredIncidents(); track incident.id) {
+            <tr>
+              <td>
+                <div class="website-name">{{ incident.websiteName }}</div>
+                <a class="website-url"
+                   [href]="incident.websiteUrl"
+                   target="_blank"
+                   rel="noopener noreferrer">
+                  {{ incident.websiteUrl }}
+                </a>
+              </td>
+
+              <td>{{ incident.incidentType }}</td>
+
+              <td>
+                {{ incident.detectedAt | date:'medium':'UTC' }}
+              </td>
+
+              <td>
+                @if (incident.recoveredAt) {
+                  {{ incident.recoveredAt | date:'medium':'UTC' }}
+                } @else {
+                  <span class="muted-note">Not recovered</span>
+                }
+              </td>
+
+              <td>
+                {{ formatDuration(incident.durationSeconds) }}
+              </td>
+
+              <td>
+                <span class="status-pill"
+                      [class.status-open]="incident.status.toLowerCase() === 'open'"
+                      [class.status-resolved]="incident.status.toLowerCase() === 'resolved'">
+                  {{ incident.status }}
+                </span>
+              </td>
+            </tr>
+
+            <tr class="description-row">
+              <td colspan="6">
+                {{ incident.description }}
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>
