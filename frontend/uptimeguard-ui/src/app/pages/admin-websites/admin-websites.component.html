@@ -1,0 +1,107 @@
+<section class="page-head">
+  <div>
+    <h1>Monitored Websites</h1>
+    <p>Configure endpoints, check intervals, expected HTTP policies, and slow thresholds.</p>
+  </div>
+  <a class="btn btn-primary" routerLink="/admin/websites/new">
+    <svg lucidePlus [size]="16"></svg>
+    <span>Add Website</span>
+  </a>
+</section>
+
+<div class="toolbar">
+  <div class="search-box">
+    <svg lucideSearch [size]="16"></svg>
+    <input
+      type="search"
+      [ngModel]="searchTerm()"
+      (ngModelChange)="searchTerm.set($event)"
+      placeholder="Search by website name or URL..."
+      aria-label="Search websites"
+    />
+  </div>
+</div>
+
+@if (errorMessage(); as error) {
+  <div class="error-banner" role="alert">{{ error }}</div>
+}
+
+<section class="panel-card">
+  @if (isLoading()) {
+    <p class="muted-note">Loading monitored websites...</p>
+  } @else if (filteredWebsites().length === 0) {
+    <div class="empty-state">
+      <p>{{ websites().length === 0 ? 'No monitored websites configured yet.' : 'No websites match your search.' }}</p>
+      @if (websites().length === 0) {
+        <a class="btn btn-primary" routerLink="/admin/websites/new">Add Website</a>
+      }
+    </div>
+  } @else {
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Website</th>
+            <th>Interval</th>
+            <th>Slow Threshold</th>
+            <th>Expected Status</th>
+            <th>Monitoring</th>
+            <th>Updated</th>
+            <th class="actions-col">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (site of filteredWebsites(); track site.id) {
+            <tr>
+              <td>
+                <a class="site-name" [routerLink]="['/admin/websites', site.id]">{{ site.name }}</a>
+                <div class="site-url">{{ site.url }}</div>
+              </td>
+              <td>{{ site.monitoringIntervalMinutes }} min</td>
+              <td>{{ site.slowResponseThresholdMs }} ms</td>
+              <td><code>{{ site.expectedStatusPolicy }}</code></td>
+              <td>
+                <span class="pill" [class.pill-online]="site.isMonitoringEnabled" [class.pill-slow]="!site.isMonitoringEnabled">
+                  {{ site.isMonitoringEnabled ? 'Enabled' : 'Paused' }}
+                </span>
+              </td>
+              <td>{{ site.updatedAt | date: 'short' }}</td>
+              <td>
+                <div class="action-row">
+                  <button
+                    type="button"
+                    class="icon-action"
+                    [disabled]="busyWebsiteId() === site.id"
+                    (click)="toggleMonitoring(site)"
+                    [title]="site.isMonitoringEnabled ? 'Pause monitoring' : 'Enable monitoring'"
+                    [attr.aria-label]="site.isMonitoringEnabled ? 'Pause monitoring' : 'Enable monitoring'">
+                    @if (site.isMonitoringEnabled) {
+                      <svg lucidePause [size]="15"></svg>
+                    } @else {
+                      <svg lucidePlay [size]="15"></svg>
+                    }
+                  </button>
+                  <a class="icon-action" [routerLink]="['/admin/websites', site.id]" title="View details" aria-label="View details">
+                    <svg lucideEye [size]="15"></svg>
+                  </a>
+                  <a class="icon-action" [routerLink]="['/admin/websites', site.id, 'edit']" title="Edit website" aria-label="Edit website">
+                    <svg lucidePencil [size]="15"></svg>
+                  </a>
+                  <button
+                    type="button"
+                    class="icon-action danger"
+                    [disabled]="busyWebsiteId() === site.id"
+                    (click)="deleteWebsite(site)"
+                    title="Delete website"
+                    aria-label="Delete website">
+                    <svg lucideTrash [size]="15"></svg>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

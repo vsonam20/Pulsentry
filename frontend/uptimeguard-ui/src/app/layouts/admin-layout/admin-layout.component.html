@@ -1,0 +1,90 @@
+<div class="admin-shell">
+  <aside class="sidebar" [class.open]="isMobileMenuOpen()" aria-label="Admin navigation">
+    <div class="sidebar-top">
+      <a class="brand" routerLink="/admin/dashboard" (click)="closeMobileMenu()">
+        <span class="brand-mark">
+          <svg lucideShieldCheck [size]="18" [strokeWidth]="2.2"></svg>
+        </span>
+        <div>
+          <div class="brand-name">UptimeGuard</div>
+          <div class="brand-sub">Admin Console</div>
+        </div>
+      </a>
+      <button type="button" class="icon-btn mobile-only" (click)="closeMobileMenu()" aria-label="Close menu">
+        <svg lucideX [size]="18"></svg>
+      </button>
+    </div>
+
+    <nav class="side-nav">
+      <a routerLink="/admin/dashboard" routerLinkActive="active" (click)="closeMobileMenu()">
+        <svg lucideLayoutDashboard [size]="17"></svg>
+        <span>Dashboard</span>
+      </a>
+      <a routerLink="/admin/websites" routerLinkActive="active" (click)="closeMobileMenu()">
+        <svg lucideGlobe [size]="17"></svg>
+        <span>Websites</span>
+      </a>
+      <a routerLink="/admin/incidents" routerLinkActive="active" (click)="closeMobileMenu()">
+        <svg lucideActivity [size]="17"></svg>
+        <span>Incidents</span>
+      </a>
+      <a routerLink="/admin/analytics" routerLinkActive="active" (click)="closeMobileMenu()">
+        <svg lucideChartColumn [size]="17"></svg>
+        <span>Analytics</span>
+      </a>
+      <a routerLink="/admin/calendar" routerLinkActive="active" (click)="closeMobileMenu()">
+        <svg lucideCalendar [size]="17"></svg>
+        <span>Status Calendar</span>
+      </a>
+      <a routerLink="/admin/ssl" routerLinkActive="active" (click)="closeMobileMenu()">
+        <svg lucideShieldCheck [size]="17"></svg>
+        <span>SSL Certificates</span>
+      </a>
+      <a routerLink="/admin/compare" routerLinkActive="active" (click)="closeMobileMenu()">
+        <svg lucideGitCompare [size]="17"></svg>
+        <span>Comparison</span>
+      </a>
+      <a routerLink="/admin/notifications" routerLinkActive="active" (click)="closeMobileMenu()">
+        <svg lucideBell [size]="17"></svg>
+        <span>Notifications</span>
+      </a>
+      <a routerLink="/admin/settings" routerLinkActive="active" (click)="closeMobileMenu()">
+        <svg lucideSettings [size]="17"></svg>
+        <span>Settings</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-bottom">
+      <a class="public-link" routerLink="/check">
+        <svg lucideExternalLink [size]="15"></svg>
+        <span>Public Checker</span>
+      </a>
+
+      @if (admin(); as current) {
+        <div class="admin-card">
+          <div class="admin-name">{{ current.username }}</div>
+          <div class="admin-email">{{ current.email }}</div>
+        </div>
+      }
+
+      <button type="button" class="btn btn-secondary logout-btn" (click)="signOut()">
+        <svg lucideLogOut [size]="16"></svg>
+        <span>Sign Out</span>
+      </button>
+    </div>
+  </aside>
+
+  <div class="workspace">
+    <header class="topbar">
+      <button type="button" class="icon-btn mobile-only" (click)="toggleMobileMenu()" aria-label="Open menu">
+        <svg lucideMenu [size]="20"></svg>
+      </button>
+      <div class="topbar-title">Reliability Operations</div>
+      <a class="btn btn-primary topbar-cta" routerLink="/admin/websites/new">+ Add Website</a>
+    </header>
+
+    <main class="workspace-main">
+      <router-outlet />
+    </main>
+  </div>
+</div>

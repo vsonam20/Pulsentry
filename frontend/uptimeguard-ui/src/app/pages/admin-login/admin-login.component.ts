@@ -1,23 +1,62 @@
-import { Component } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { CommonModule } from '@angular/common';
+import { Component, OnInit, inject, signal } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { LucideLockKeyhole } from '@lucide/angular';
+import { AuthService } from '../../core/services/auth.service';
 
 @Component({
   selector: 'app-admin-login',
   standalone: true,
-  imports: [RouterLink],
-  template: `
-    <section class="container" style="padding: 3.5rem 1.25rem; max-width: 520px;">
-      <div style="background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: 2rem; box-shadow: var(--shadow-sm);">
-        <span style="display: inline-block; padding: 0.25rem 0.7rem; border-radius: 999px; background: var(--color-baby-blue); color: var(--color-burgundy); font-size: 0.78rem; font-weight: 700;">
-          Scheduled for Phase 2
-        </span>
-        <h1 style="color: var(--color-burgundy); margin: 0.85rem 0 0.5rem;">Administrator Sign In</h1>
-        <p style="color: var(--color-text-muted); margin: 0 0 1.5rem;">
-          Secure administrator authentication, protected admin routes, and website management will be implemented in Phase 2.
-        </p>
-        <a class="btn btn-secondary" routerLink="/">Back to Overview</a>
-      </div>
-    </section>
-  `
+  imports: [CommonModule, ReactiveFormsModule, RouterLink, LucideLockKeyhole],
+  templateUrl: './admin-login.component.html',
+  styleUrl: './admin-login.component.css'
 })
-export class AdminLoginComponent {}
+export class AdminLoginComponent implements OnInit {
+  private readonly fb = inject(FormBuilder);
+  private readonly authService = inject(AuthService);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+
+  protected readonly isSubmitting = signal(false);
+  protected readonly errorMessage = signal<string | null>(null);
+
+  protected readonly loginForm = this.fb.nonNullable.group({
+    usernameOrEmail: ['', [Validators.required, Validators.maxLength(255)]],
+    password: ['', [Validators.required]]
+  });
+
+  async ngOnInit(): Promise<void> {
+    const isAlreadyAuthenticated = await this.authService.ensureSessionRestored();
+    if (isAlreadyAuthenticated) {
+      this.navigateAfterLogin();
+    }
+  }
+
+  onSubmit(): void {
+    if (this.loginForm.invalid) {
+      this.loginForm.markAllAsTouched();
+      return;
+    }
+
+    this.isSubmitting.set(true);
+    this.errorMessage.set(null);
+
+    this.authService.login(this.loginForm.getRawValue()).subscribe({
+      next: () => {
+        this.isSubmitting.set(false);
+        this.navigateAfterLogin();
+      },
+      error: (err) => {
+        this.isSubmitting.set(false);
+        this.errorMessage.set(err?.error?.error ?? 'Sign in failed. Please check your credentials.');
+      }
+    });
+  }
+
+  private navigateAfterLogin(): void {
+    const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
+    const safeTarget = returnUrl && returnUrl.startsWith('/admin') ? returnUrl : '/admin/dashboard';
+    this.router.navigateByUrl(safeTarget);
+  }
+}

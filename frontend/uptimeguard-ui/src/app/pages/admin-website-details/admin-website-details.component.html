@@ -1,0 +1,118 @@
+<div class="back-row">
+  <a routerLink="/admin/websites" class="back-link">
+    <svg lucideArrowLeft [size]="16"></svg>
+    <span>Back to Websites</span>
+  </a>
+</div>
+
+@if (isLoading()) {
+  <div class="panel-card">Loading website details...</div>
+} @else if (errorMessage() && !website()) {
+  <div class="error-banner">{{ errorMessage() }}</div>
+} @else if (website(); as site) {
+  <section class="detail-head">
+    <div>
+      <div class="title-row">
+        <h1>{{ site.name }}</h1>
+        <span class="pill" [class.pill-online]="site.isMonitoringEnabled" [class.pill-slow]="!site.isMonitoringEnabled">
+          {{ site.isMonitoringEnabled ? 'Monitoring Active' : 'Paused' }}
+        </span>
+      </div>
+      <a class="target-url" [href]="site.url" target="_blank" rel="noopener noreferrer">
+        <span>{{ site.url }}</span>
+        <svg lucideExternalLink [size]="14"></svg>
+      </a>
+      @if (site.description) {
+        <p class="description">{{ site.description }}</p>
+      }
+    </div>
+
+    <div class="actions">
+      <button type="button" class="btn btn-secondary" [disabled]="isBusy()" (click)="toggleMonitoring()">
+        @if (site.isMonitoringEnabled) {
+          <svg lucidePause [size]="16"></svg>
+          <span>Pause</span>
+        } @else {
+          <svg lucidePlay [size]="16"></svg>
+          <span>Resume</span>
+        }
+      </button>
+      <a class="btn btn-secondary" [routerLink]="['/admin/websites', site.id, 'edit']">
+        <svg lucidePencil [size]="16"></svg>
+        <span>Edit</span>
+      </a>
+      <button type="button" class="btn btn-secondary danger-btn" [disabled]="isBusy()" (click)="deleteWebsite()">
+        <svg lucideTrash [size]="16"></svg>
+        <span>Delete</span>
+      </button>
+    </div>
+  </section>
+
+  @if (errorMessage(); as err) {
+    <div class="error-banner">{{ err }}</div>
+  }
+
+  <section class="detail-grid">
+    <article class="panel-card">
+      <h2>Monitoring Configuration</h2>
+      <dl class="spec-list">
+        <div>
+          <dt>Check Interval</dt>
+          <dd>Every {{ site.monitoringIntervalMinutes }} minutes</dd>
+        </div>
+        <div>
+          <dt>Slow Threshold</dt>
+          <dd>{{ site.slowResponseThresholdMs }} ms</dd>
+        </div>
+        <div>
+          <dt>Expected HTTP Status</dt>
+          <dd><code>{{ site.expectedStatusPolicy }}</code></dd>
+        </div>
+        <div>
+          <dt>Created (UTC)</dt>
+          <dd>{{ site.createdAt | date: 'medium' : 'UTC' }}</dd>
+        </div>
+        <div>
+          <dt>Last Updated (UTC)</dt>
+          <dd>{{ site.updatedAt | date: 'medium' : 'UTC' }}</dd>
+        </div>
+      </dl>
+    </article>
+
+    <article class="panel-card">
+      <h2>Latest Check Snapshot</h2>
+      @if (site.latestStatus; as latest) {
+        <dl class="spec-list">
+          <div>
+            <dt>Availability</dt>
+            <dd>
+              <span class="pill" [class.pill-online]="latest.isAvailable && !latest.isSlow" [class.pill-slow]="latest.isAvailable && latest.isSlow" [class.pill-offline]="!latest.isAvailable">
+                {{ !latest.isAvailable ? 'Offline' : latest.isSlow ? 'Slow' : 'Online' }}
+              </span>
+            </dd>
+          </div>
+          <div>
+            <dt>HTTP Status Code</dt>
+            <dd>{{ latest.httpStatusCode ?? 'N/A' }}</dd>
+          </div>
+          <div>
+            <dt>Response Time</dt>
+            <dd>{{ latest.responseTimeMs }} ms</dd>
+          </div>
+          <div>
+            <dt>Checked At (UTC)</dt>
+            <dd>{{ latest.checkedAt | date: 'medium' : 'UTC' }}</dd>
+          </div>
+          @if (latest.errorMessage) {
+            <div>
+              <dt>Error</dt>
+              <dd>{{ latest.errorMessage }}</dd>
+            </div>
+          }
+        </dl>
+      } @else {
+        <p class="muted-note">No monitoring checks recorded yet. Automated checks run on the configured schedule.</p>
+      }
+    </article>
+  </section>
+}

@@ -1,8 +1,15 @@
+using System.Text;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using UptimeGuard.API.Configuration;
 using UptimeGuard.API.Data;
+using UptimeGuard.API.Interfaces;
 using UptimeGuard.API.Middleware;
+using UptimeGuard.API.Models;
+using UptimeGuard.API.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -14,6 +21,18 @@ if (string.IsNullOrWhiteSpace(connectionString))
         "Set it via appsettings.Development.json, user secrets, or the ConnectionStrings__DefaultConnection environment variable.");
 }
 
+builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection(JwtSettings.SectionName));
+builder.Services.Configure<AdminSeedSettings>(builder.Configuration.GetSection(AdminSeedSettings.SectionName));
+builder.Services.Configure<CorsSettings>(builder.Configuration.GetSection(CorsSettings.SectionName));
+
+var jwtSettings = builder.Configuration.GetSection(JwtSettings.SectionName).Get<JwtSettings>() ?? new JwtSettings();
+if (string.IsNullOrWhiteSpace(jwtSettings.SigningKey) || Encoding.UTF8.GetByteCount(jwtSettings.SigningKey) < 32)
+{
+    throw new InvalidOperationException(
+        "Jwt:SigningKey must be configured with at least 32 bytes (256 bits). " +
+        "Set Jwt__SigningKey via environment variables or appsettings.Development.json.");
+}
+
 builder.Services.AddDbContext<UptimeGuardDbContext>(options =>
     options.UseSqlServer(connectionString, sqlOptions =>
     {
@@ -23,9 +42,34 @@ builder.Services.AddDbContext<UptimeGuardDbContext>(options =>
             errorNumbersToAdd: null);
     }));
 
-builder.Services.Configure<CorsSettings>(builder.Configuration.GetSection(CorsSettings.SectionName));
-var corsSettings = builder.Configuration.GetSection(CorsSettings.SectionName).Get<CorsSettings>() ?? new CorsSettings();
+builder.Services.AddScoped<IPasswordHasher<Admin>, PasswordHasher<Admin>>();
+builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IWebsiteService, WebsiteService>();
 
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = jwtSettings.Issuer,
+            ValidateAudience = true,
+            ValidAudience = jwtSettings.Audience,
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSettings.SigningKey)),
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.FromSeconds(30)
+        };
+    });
+
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy("AdminOnly", policy =>
+        policy.RequireAuthenticatedUser().RequireRole("Admin"));
+});
+
+var corsSettings = builder.Configuration.GetSection(CorsSettings.SectionName).Get<CorsSettings>() ?? new CorsSettings();
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("FrontendPolicy", policy =>
@@ -50,9 +94,36 @@ builder.Services.AddSwaggerGen(options =>
         Version = "v1",
         Description = "Website Reliability Monitoring Platform REST API"
     });
+
+    options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    {
+        Name = "Authorization",
+        Type = SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "JWT",
+        In = ParameterLocation.Header,
+        Description = "Enter a valid JWT access token."
+    });
+
+    options.AddSecurityRequirement(new OpenApiSecurityRequirement
+    {
+        {
+            new OpenApiSecurityScheme
+            {
+                Reference = new OpenApiReference
+                {
+                    Type = ReferenceType.SecurityScheme,
+                    Id = "Bearer"
+                }
+            },
+            Array.Empty<string>()
+        }
+    });
 });
 
 var app = builder.Build();
+
+await AdminSeeder.SeedInitialAdminAsync(app.Services);
 
 app.UseMiddleware<GlobalExceptionMiddleware>();
 
@@ -63,6 +134,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseCors("FrontendPolicy");
+app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
 

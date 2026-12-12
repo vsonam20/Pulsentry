@@ -153,6 +153,45 @@ namespace UptimeGuard.API.Data.Migrations
                     b.ToTable("NotificationLogs", (string)null);
                 });
 
+            modelBuilder.Entity("UptimeGuard.API.Models.RefreshToken", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<int>("AdminId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ReplacedByTokenHash")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<DateTime?>("RevokedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique();
+
+                    b.HasIndex("AdminId", "ExpiresAt");
+
+                    b.ToTable("RefreshTokens", (string)null);
+                });
+
             modelBuilder.Entity("UptimeGuard.API.Models.SslCheck", b =>
                 {
                     b.Property<long>("Id")
@@ -317,6 +356,17 @@ namespace UptimeGuard.API.Data.Migrations
                     b.Navigation("Website");
                 });
 
+            modelBuilder.Entity("UptimeGuard.API.Models.RefreshToken", b =>
+                {
+                    b.HasOne("UptimeGuard.API.Models.Admin", "Admin")
+                        .WithMany("RefreshTokens")
+                        .HasForeignKey("AdminId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Admin");
+                });
+
             modelBuilder.Entity("UptimeGuard.API.Models.SslCheck", b =>
                 {
                     b.HasOne("UptimeGuard.API.Models.Website", "Website")
@@ -337,6 +387,11 @@ namespace UptimeGuard.API.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Website");
+                });
+
+            modelBuilder.Entity("UptimeGuard.API.Models.Admin", b =>
+                {
+                    b.Navigation("RefreshTokens");
                 });
 
             modelBuilder.Entity("UptimeGuard.API.Models.Incident", b =>

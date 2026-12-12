@@ -14,6 +14,7 @@ public class UptimeGuardDbContext : DbContext
     }
 
     public DbSet<Admin> Admins => Set<Admin>();
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<Website> Websites => Set<Website>();
     public DbSet<WebsiteCheck> WebsiteChecks => Set<WebsiteCheck>();
     public DbSet<Incident> Incidents => Set<Incident>();
@@ -35,6 +36,25 @@ public class UptimeGuardDbContext : DbContext
             entity.Property(a => a.UpdatedAt).HasColumnType("datetime2");
             entity.HasIndex(a => a.Username).IsUnique();
             entity.HasIndex(a => a.Email).IsUnique();
+        });
+
+        modelBuilder.Entity<RefreshToken>(entity =>
+        {
+            entity.ToTable("RefreshTokens");
+            entity.HasKey(r => r.Id);
+            entity.Property(r => r.TokenHash).IsRequired().HasMaxLength(128);
+            entity.Property(r => r.ReplacedByTokenHash).HasMaxLength(128);
+            entity.Property(r => r.CreatedAt).HasColumnType("datetime2");
+            entity.Property(r => r.ExpiresAt).HasColumnType("datetime2");
+            entity.Property(r => r.RevokedAt).HasColumnType("datetime2");
+
+            entity.HasOne(r => r.Admin)
+                .WithMany(a => a.RefreshTokens)
+                .HasForeignKey(r => r.AdminId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasIndex(r => r.TokenHash).IsUnique();
+            entity.HasIndex(r => new { r.AdminId, r.ExpiresAt });
         });
 
         modelBuilder.Entity<Website>(entity =>

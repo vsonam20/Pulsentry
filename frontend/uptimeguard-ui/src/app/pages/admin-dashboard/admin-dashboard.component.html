@@ -1,0 +1,117 @@
+<section class="page-head">
+  <div>
+    <h1>Dashboard Overview</h1>
+    <p>Live overview of registered websites and monitoring status from SQL Server.</p>
+  </div>
+  <div class="head-actions">
+    <a class="btn btn-secondary" routerLink="/admin/websites">Manage Websites</a>
+    <a class="btn btn-primary" routerLink="/admin/websites/new">
+      <svg lucidePlus [size]="16"></svg>
+      <span>Add Website</span>
+    </a>
+  </div>
+</section>
+
+@if (errorMessage(); as error) {
+  <div class="error-banner" role="alert">{{ error }}</div>
+}
+
+<section class="kpi-grid">
+  <article class="kpi-card">
+    <div class="kpi-top">
+      <span>Total Monitored</span>
+      <span class="kpi-icon blue"><svg lucideGlobe [size]="16"></svg></span>
+    </div>
+    <div class="kpi-value">{{ totalWebsites() }}</div>
+    <div class="kpi-sub">{{ enabledCount() }} active &bull; {{ pausedCount() }} paused</div>
+  </article>
+
+  <article class="kpi-card">
+    <div class="kpi-top">
+      <span>Online</span>
+      <span class="kpi-icon yellow"><svg lucideActivity [size]="16"></svg></span>
+    </div>
+    <div class="kpi-value">{{ onlineCount() }}</div>
+    <div class="kpi-sub">Passing expected HTTP policy</div>
+  </article>
+
+  <article class="kpi-card">
+    <div class="kpi-top">
+      <span>Offline</span>
+      <span class="kpi-icon blue"><svg lucidePause [size]="16"></svg></span>
+    </div>
+    <div class="kpi-value">{{ offlineCount() }}</div>
+    <div class="kpi-sub">Latest check failed</div>
+  </article>
+
+  <article class="kpi-card">
+    <div class="kpi-top">
+      <span>Slow Responses</span>
+      <span class="kpi-icon yellow"><svg lucideActivity [size]="16"></svg></span>
+    </div>
+    <div class="kpi-value">{{ slowCount() }}</div>
+    <div class="kpi-sub">Exceeding configured threshold</div>
+  </article>
+</section>
+
+<section class="panel-card">
+  <div class="panel-top">
+    <h2>Monitored Websites</h2>
+    <a routerLink="/admin/websites" class="text-link">View all &rarr;</a>
+  </div>
+
+  @if (isLoading()) {
+    <p class="muted-note">Loading monitored websites...</p>
+  } @else if (websites().length === 0) {
+    <div class="empty-state">
+      <p>No websites are registered yet. Add your first website to begin monitoring.</p>
+      <a class="btn btn-primary" routerLink="/admin/websites/new">Add First Website</a>
+    </div>
+  } @else {
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Website</th>
+            <th>Monitoring</th>
+            <th>Latest Check</th>
+            <th>Response</th>
+            <th>Interval</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (site of websites(); track site.id) {
+            <tr>
+              <td>
+                <a class="site-name" [routerLink]="['/admin/websites', site.id]">{{ site.name }}</a>
+                <div class="site-url">{{ site.url }}</div>
+              </td>
+              <td>
+                <span class="pill" [class.pill-online]="site.isMonitoringEnabled" [class.pill-slow]="!site.isMonitoringEnabled">
+                  {{ site.isMonitoringEnabled ? 'Active' : 'Paused' }}
+                </span>
+              </td>
+              <td>
+                @if (site.latestStatus; as latest) {
+                  <span class="pill" [class.pill-online]="latest.isAvailable && !latest.isSlow" [class.pill-slow]="latest.isAvailable && latest.isSlow" [class.pill-offline]="!latest.isAvailable">
+                    {{ !latest.isAvailable ? 'Offline' : latest.isSlow ? 'Slow' : 'Online' }}
+                  </span>
+                } @else {
+                  <span class="muted-note">Pending</span>
+                }
+              </td>
+              <td>
+                @if (site.latestStatus; as latest) {
+                  <span>{{ latest.responseTimeMs }} ms</span>
+                } @else {
+                  <span class="muted-note">&mdash;</span>
+                }
+              </td>
+              <td>Every {{ site.monitoringIntervalMinutes }}m &bull; Updated {{ site.updatedAt | date: 'shortDate' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

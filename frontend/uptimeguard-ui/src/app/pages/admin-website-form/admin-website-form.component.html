@@ -1,0 +1,80 @@
+<div class="back-row">
+  <a routerLink="/admin/websites" class="back-link">
+    <svg lucideArrowLeft [size]="16"></svg>
+    <span>Back to Websites</span>
+  </a>
+</div>
+
+<section class="form-card">
+  <h1>{{ isEditMode() ? 'Edit Monitored Website' : 'Add Monitored Website' }}</h1>
+  <p class="subtitle">Configure target endpoint URL, check frequency, slow response threshold, and expected HTTP policy.</p>
+
+  @if (isLoading()) {
+    <p>Loading website configuration...</p>
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
+      <div class="form-grid">
+        <div class="field full">
+          <label for="name">Website Name</label>
+          <input id="name" type="text" formControlName="name" placeholder="Marketing Site" />
+          @if (form.controls.name.touched && form.controls.name.invalid) {
+            <span class="field-error">Website name must be between 2 and 150 characters.</span>
+          }
+        </div>
+
+        <div class="field full">
+          <label for="url">Website URL (HTTP / HTTPS)</label>
+          <input id="url" type="url" formControlName="url" placeholder="https://example.com" />
+          @if (form.controls.url.touched && form.controls.url.invalid) {
+            <span class="field-error">Enter a valid URL starting with http:// or https://.</span>
+          }
+        </div>
+
+        <div class="field full">
+          <label for="description">Description (Optional)</label>
+          <textarea id="description" rows="3" formControlName="description" placeholder="Primary customer portal"></textarea>
+        </div>
+
+        <div class="field">
+          <label for="interval">Monitoring Interval (Minutes)</label>
+          <input id="interval" type="number" min="1" max="1440" formControlName="monitoringIntervalMinutes" />
+          @if (form.controls.monitoringIntervalMinutes.touched && form.controls.monitoringIntervalMinutes.invalid) {
+            <span class="field-error">Interval must be 1 to 1440 minutes.</span>
+          }
+        </div>
+
+        <div class="field">
+          <label for="threshold">Slow Response Threshold (ms)</label>
+          <input id="threshold" type="number" min="100" max="60000" formControlName="slowResponseThresholdMs" />
+          @if (form.controls.slowResponseThresholdMs.touched && form.controls.slowResponseThresholdMs.invalid) {
+            <span class="field-error">Threshold must be 100 to 60000 ms.</span>
+          }
+        </div>
+
+        <div class="field full">
+          <label for="policy">Expected HTTP Status Policy</label>
+          <input id="policy" type="text" formControlName="expectedStatusPolicy" placeholder="2xx or 200,204" />
+          <span class="field-hint">Examples: <code>2xx</code>, <code>2xx,3xx</code>, or comma-separated codes like <code>200,204</code>.</span>
+        </div>
+
+        <div class="field full checkbox-field">
+          <label class="checkbox-label">
+            <input type="checkbox" formControlName="isMonitoringEnabled" />
+            <span>Enable automated monitoring immediately</span>
+          </label>
+        </div>
+      </div>
+
+      @if (errorMessage(); as error) {
+        <div class="error-banner" role="alert">{{ error }}</div>
+      }
+
+      <div class="form-actions">
+        <a class="btn btn-secondary" routerLink="/admin/websites">Cancel</a>
+        <button type="submit" class="btn btn-primary" [disabled]="isSubmitting()">
+          {{ isSubmitting() ? 'Saving...' : isEditMode() ? 'Save Changes' : 'Create Website' }}
+        </button>
+      </div>
+    </form>
+  }
+</section>
