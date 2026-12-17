@@ -8,21 +8,25 @@ namespace UptimeGuard.API.Services;
 
 /// <summary>
 /// Automatically checks all enabled websites at their configured intervals.
+/// Sends email notifications when downtime incidents start or recover.
 /// </summary>
 public class WebsiteMonitoringWorker : BackgroundService
 {
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly ILogger<WebsiteMonitoringWorker> _logger;
+    private readonly EmailNotificationService _emailService;
 
     public WebsiteMonitoringWorker(
         IServiceScopeFactory scopeFactory,
         IHttpClientFactory httpClientFactory,
-        ILogger<WebsiteMonitoringWorker> logger)
+        ILogger<WebsiteMonitoringWorker> logger,
+        EmailNotificationService emailService)
     {
         _scopeFactory = scopeFactory;
         _httpClientFactory = httpClientFactory;
         _logger = logger;
+        _emailService = emailService;
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -41,7 +45,9 @@ public class WebsiteMonitoringWorker : BackgroundService
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "An error occurred during the monitoring cycle.");
+                _logger.LogError(
+                    ex,
+                    "An error occurred during the monitoring cycle.");
             }
 
             await Task.Delay(TimeSpan.FromSeconds(15), stoppingToken);
@@ -50,10 +56,14 @@ public class WebsiteMonitoringWorker : BackgroundService
         _logger.LogInformation("Website monitoring worker stopped.");
     }
 
-    private async Task CheckDueWebsitesAsync(CancellationToken cancellationToken)
+    private async Task CheckDueWebsitesAsync(
+        CancellationToken cancellationToken)
     {
         using var scope = _scopeFactory.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<UptimeGuardDbContext>();
+
+        var db = scope.ServiceProvider
+            .GetRequiredService<UptimeGuardDbContext>();
+
         var httpClient = _httpClientFactory.CreateClient("Monitoring");
 
         var websites = await db.Websites
@@ -78,7 +88,11 @@ public class WebsiteMonitoringWorker : BackgroundService
             if (!isDue)
                 continue;
 
-            await CheckWebsiteAsync(db, httpClient, website, cancellationToken);
+            await CheckWebsiteAsync(
+                db,
+                httpClient,
+                website,
+                cancellationToken);
         }
     }
 
@@ -97,7 +111,9 @@ public class WebsiteMonitoringWorker : BackgroundService
 
         try
         {
-            using var request = new HttpRequestMessage(HttpMethod.Get, website.Url);
+            using var request = new HttpRequestMessage(
+                HttpMethod.Get,
+                website.Url);
 
             using var response = await httpClient.SendAsync(
                 request,
@@ -107,15 +123,23 @@ public class WebsiteMonitoringWorker : BackgroundService
             stopwatch.Stop();
 
             statusCode = (int)response.StatusCode;
-            isAvailable = MatchesExpectedStatus(statusCode.Value, website.ExpectedStatusPolicy);
-            isSlow = stopwatch.ElapsedMilliseconds > website.SlowResponseThresholdMs;
+
+            isAvailable = MatchesExpectedStatus(
+                statusCode.Value,
+                website.ExpectedStatusPolicy);
+
+            isSlow = stopwatch.ElapsedMilliseconds >
+                     website.SlowResponseThresholdMs;
 
             if (!isAvailable)
             {
-                errorMessage = $"HTTP status {statusCode} did not match the expected policy ({website.ExpectedStatusPolicy}).";
+                errorMessage =
+                    $"HTTP status {statusCode} did not match the expected policy " +
+                    $"({website.ExpectedStatusPolicy}).";
             }
         }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException)
+            when (cancellationToken.IsCancellationRequested)
         {
             throw;
         }
@@ -123,7 +147,6 @@ public class WebsiteMonitoringWorker : BackgroundService
         {
             stopwatch.Stop();
 
-            // Keep the stored error short and avoid exposing internal exception details.
             errorMessage = ex is TaskCanceledException
                 ? "The website request timed out."
                 : "The website request failed.";
@@ -134,57 +157,121 @@ public class WebsiteMonitoringWorker : BackgroundService
             WebsiteId = website.Id,
             CheckedAt = DateTime.UtcNow,
             HttpStatusCode = statusCode,
-            ResponseTimeMs = (int)Math.Min(stopwatch.ElapsedMilliseconds, int.MaxValue),
+            ResponseTimeMs = (int)Math.Min(
+                stopwatch.ElapsedMilliseconds,
+                int.MaxValue),
             IsAvailable = isAvailable,
             IsSlow = isSlow,
             ErrorMessage = errorMessage
         };
 
+        db.WebsiteChecks.Add(check);
 
-db.WebsiteChecks.Add(check);
+        Incident? notificationIncident = null;
+        string? notificationType = null;
+        string? emailSubject = null;
+        string? emailBody = null;
 
-// Find an existing open availability incident for this website.
-var openIncident = await db.Incidents
-    .Where(i => i.WebsiteId == website.Id
-        && i.IncidentType == "Availability"
-        && i.Status == "Open")
-    .OrderByDescending(i => i.DetectedAt)
-    .FirstOrDefaultAsync(cancellationToken);
+        // Find an existing open availability incident.
+        var openIncident = await db.Incidents
+            .Where(i => i.WebsiteId == website.Id
+                && i.IncidentType == "Availability"
+                && i.Status == "Open")
+            .OrderByDescending(i => i.DetectedAt)
+            .FirstOrDefaultAsync(cancellationToken);
 
-// Website is unavailable: create an incident if one is not already open.
-if (!isAvailable && openIncident == null)
-{
-    var incident = new Incident
-    {
-        WebsiteId = website.Id,
-        IncidentType = "Availability",
-        DetectedAt = check.CheckedAt,
-        Status = "Open",
-        Description = $"Website became unavailable. {errorMessage ?? "The website did not meet its expected HTTP status policy."}"
-    };
+        // Website is unavailable: create a new incident.
+        if (!isAvailable && openIncident == null)
+        {
+            notificationIncident = new Incident
+            {
+                WebsiteId = website.Id,
+                IncidentType = "Availability",
+                DetectedAt = check.CheckedAt,
+                Status = "Open",
+                Description =
+                    $"Website became unavailable. " +
+                    $"{errorMessage ?? "The website did not meet its expected HTTP status policy."}"
+            };
 
-    db.Incidents.Add(incident);
+            db.Incidents.Add(notificationIncident);
 
-    _logger.LogWarning(
-        "Downtime incident created for {WebsiteName}.",
-        website.Name);
-}
+            notificationType = "Downtime";
 
-// Website has recovered: resolve the existing open incident.
-else if (isAvailable && openIncident != null)
-{
-    openIncident.Status = "Resolved";
-    openIncident.RecoveredAt = check.CheckedAt;
-    openIncident.DurationSeconds = Math.Max(
-        0,
-        (int)(check.CheckedAt - openIncident.DetectedAt).TotalSeconds);
+            emailSubject =
+                $"[Pulsentry Alert] {website.Name} is DOWN";
 
-    _logger.LogInformation(
-        "Downtime incident resolved for {WebsiteName}.",
-        website.Name);
-}
+            emailBody =
+                "Pulsentry detected that your website is unavailable.\n\n" +
+                $"Website: {website.Name}\n" +
+                $"URL: {website.Url}\n" +
+                $"Detected at (UTC): {check.CheckedAt:yyyy-MM-dd HH:mm:ss}\n" +
+                $"HTTP Status: {statusCode?.ToString() ?? "Unavailable"}\n" +
+                $"Reason: {errorMessage ?? "Website did not meet expected status policy."}\n";
 
-await db.SaveChangesAsync(cancellationToken);
+            _logger.LogWarning(
+                "Downtime incident created for {WebsiteName}.",
+                website.Name);
+        }
+
+        // Website recovered: resolve the existing incident.
+        else if (isAvailable && openIncident != null)
+        {
+            openIncident.Status = "Resolved";
+
+            openIncident.RecoveredAt = check.CheckedAt;
+
+            openIncident.DurationSeconds = Math.Max(
+                0,
+                (int)(check.CheckedAt - openIncident.DetectedAt)
+                    .TotalSeconds);
+
+            notificationIncident = openIncident;
+
+            notificationType = "Recovery";
+
+            emailSubject =
+                $"[Pulsentry Recovery] {website.Name} is BACK ONLINE";
+
+            emailBody =
+                "Pulsentry detected that your website has recovered.\n\n" +
+                $"Website: {website.Name}\n" +
+                $"URL: {website.Url}\n" +
+                $"Recovered at (UTC): {check.CheckedAt:yyyy-MM-dd HH:mm:ss}\n" +
+                $"Downtime duration: {openIncident.DurationSeconds} seconds\n";
+
+            _logger.LogInformation(
+                "Downtime incident resolved for {WebsiteName}.",
+                website.Name);
+        }
+
+        // Save the check and incident before sending the email.
+        await db.SaveChangesAsync(cancellationToken);
+
+        // Send an email only for a new downtime or recovery event.
+        if (notificationIncident != null &&
+            notificationType != null &&
+            emailSubject != null &&
+            emailBody != null)
+        {
+            var result = await _emailService.SendAsync(
+                emailSubject,
+                emailBody,
+                cancellationToken);
+
+            db.NotificationLogs.Add(new NotificationLog
+            {
+                WebsiteId = website.Id,
+                IncidentId = notificationIncident.Id,
+                NotificationType = notificationType,
+                Recipient = _emailService.Recipient,
+                SentAt = DateTime.UtcNow,
+                DeliveryStatus = result.Success ? "Sent" : "Failed",
+                ErrorMessage = result.ErrorMessage
+            });
+
+            await db.SaveChangesAsync(cancellationToken);
+        }
 
         _logger.LogInformation(
             "Checked {WebsiteName}: Status={StatusCode}, Available={IsAvailable}, ResponseTime={ResponseTime}ms",
@@ -194,14 +281,16 @@ await db.SaveChangesAsync(cancellationToken);
             check.ResponseTimeMs);
     }
 
-    private static bool MatchesExpectedStatus(int statusCode, string? policy)
+    private static bool MatchesExpectedStatus(
+        int statusCode,
+        string? policy)
     {
         if (string.IsNullOrWhiteSpace(policy))
             return statusCode >= 200 && statusCode < 300;
 
         policy = policy.Trim().ToLowerInvariant();
 
-        // Examples: 2xx, 3xx, 4xx, 5xx
+        // Examples: 2xx, 3xx, 4xx, 5xx.
         if (policy.Length == 3 &&
             policy[0] >= '1' && policy[0] <= '5' &&
             policy[1..] == "xx")
